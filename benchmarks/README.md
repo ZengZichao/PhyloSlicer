@@ -34,10 +34,9 @@ already the median of its own five timed runs; the rows differ because they were
 measured on a *different tree and a different matrix*.  So there is no honest
 "median over the four rows at (100, 30, 25)" - that would average two birth-death
 and two coalescent sessions into a statistic nobody measured - and the pairing is
-one-to-one on `(tips, n_sites, n_slices, source, structure)` instead.  Earlier
-revisions of this directory indexed by `(tips, n_sites, n_slices)` and let the
-**last** row win, which is why the archived grid ratios read from
-`coal100__random` rather than from any declared scenario.
+one-to-one on `(tips, n_sites, n_slices, source, structure)` instead. Keying only
+on `(tips, n_sites, n_slices)` would let the **last** row win and would pair
+`coal100__random` rather than a declared scenario.
 
 `results_scaling_r.csv` holds **21 rows for 18 (tree size, k) cells** for the same
 reason in a different form: `tips = 100` is genuinely measured twice, on `bd100`
@@ -45,11 +44,10 @@ and on `coal100`, and only `bd100` exists in the Python table.
 
 ## Provenance of the `source` column
 
-Both timing drivers write a `source` column naming the input tag, and the two
-spellings are identical (`benchmark_scaling.py` used to write `bd100__tree`, the
-R driver `bd100`; both now write `bd100`).  The archived tables predate it, so the
-tags recorded here were **attributed from the drivers' enumeration order**, which
-reproduces the archived row order exactly:
+Both timing drivers write a `source` column naming the input tag, using the same
+spelling (`bd100`).  The archived tables predate that column, so the tags recorded
+here were **attributed from the drivers' enumeration order**, which reproduces
+the archived row order exactly:
 
 | tips | source in `results_scaling_r.csv` | source in `results_scaling_py.csv` | evidence |
 |---|---|---|---|
@@ -70,8 +68,8 @@ reproduces the archived row order exactly:
   (tips, k).  `bd100` and `coal100` have the same 198 edges, so the name
   tie-break puts `bd100` first, and the archived `tips` sequence 20, 100, 200,
   500, 1000, 2000 is that enumeration after the duplicate is dropped.  The
-  tie-break is now explicit in `benchmark_scaling.py` (`PUBLISHED_DUPLICATE`)
-  instead of a side effect of `drop_duplicates`.
+  tie-break is explicit in `benchmark_scaling.py` (`PUBLISHED_DUPLICATE`) rather
+  than a side effect of `drop_duplicates`.
 
 Nothing here needed an `unknown` tag: every rung is attributable from the drivers
 plus the trees on disk.  `recompute_ratios.py` still treats `unknown` (or an

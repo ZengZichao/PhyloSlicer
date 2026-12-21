@@ -4,7 +4,7 @@
 
 **面向宏生态学的系统发育时间切片与累积多样性速率分析（Python）**
 
-这里的“快”是结构性的结果，而不是宣传用语：切片只是一张 `E x k` 的区间相交贡献矩阵，而不是参考设计所物化出来的那 `k` 份完整树副本，因此运行时间与内存都不会被切片数量放大。这句话所支撑的就是这一主张；实测证据位于 `benchmarks/`，其中的跨语言加速比是从固定 k 的缩放表里读出的（`results_scaling_py.csv` 对 `results_scaling_r.csv`，仅含切片内核，输入树字节级相同，每个点取 15 次计时重复的中位数），而 `results.csv` 比较的是本包与*它自己的*朴素实现，因此它*不是*跨语言基准。此处不引用任何计时数字：R 的那几列是归档的基准输出，而笔记本电脑上的 R 计时在不同会话之间会浮动——参考包自己的说明就警告过两倍的幅度。三个 R 脚本已在 R 4.5.3（aarch64-apple-darwin20.0.0）配合 ape 5.8-1 与 treesliceR 1.1.0 的环境下重新运行到临时文件中，把归档中位数复现到 6 % 以内（验证场景上的中位数比值 1.06，1000/2000 枝端场景上 1.02-1.08），但已提交的 CSV 保持原样，好让文档引用的数字正是当初测量它们时所对照的那一组。
+PhyloSlicer 将切片表示为单张 `E × k` 的区间相交贡献矩阵，避免复制 `k` 份完整树。基准测试协议、测量条件以及所引用加速比对应的表格见 `benchmarks/README_CN.md`；`benchmarks/recompute_ratios.py` 会依据归档的 CSV 表核验文档中引用的区间。
 
 版本 0.1.1  ·  BSD-3-Clause  ·  Python ≥ 3.10
 
@@ -301,13 +301,12 @@ prof_pb = pb_per_slice(tree, mat, adj, stack,
 * 所有逐样区、逐切片的量都是一次稀疏矩阵乘 `A @ C`。
 * 特有性的范围权重为 `1 / (number of sites covering the edge)`，与 treesliceR 及 Laffan et al. (2016, *Methods in Ecology and Evolution* 7: 580-588, doi:10.1111/2041-210X.12513) 一致。
 * 每条 β 序列都**划分邻域的总 β**：对每一个有限行，逐切片值之和为 1。这是已实现的行为，不是假设——`pb_per_slice` 把每条逐切片序列除以*它自身*各份额之和，返回的 `normalisation` 列记录每一行走的是哪条路径：当切片的份额本来就把全树指数加总干净时为 `"full_tree"`（`sorensen` 属于这一类，因为它的 `b + c` 分子对切片可加；以及两个分母恰好相等的任意邻域），当分母必须由 `sum_j series_j` 重建时为 `"profile"`。
-  对周转（turnover）和嵌套（nestedness）而言，该性质是*新近*才成立的：`min(b, c)` 跨切片不可加（`sum_j min(b_j, c_j) <= min(sum_j b_j, sum_j c_j)`），所以若除以全树分母——A2 修复之前的代码如此，treesliceR 至今仍如此——在下面这份工作负载上，周转行的行和只会落在 0.96-0.98，嵌套行的行和落在 1.05-1.40。
+  对周转（turnover）和嵌套（nestedness）而言，`min(b, c)` 跨切片不可加（`sum_j min(b_j, c_j) <= min(sum_j b_j, sum_j c_j)`），因此若除以全树分母（treesliceR 采用的约定），在下面这份工作负载上，周转行的行和会落在 0.96-0.98，嵌套行的行和会落在 1.05-1.40。
   支撑这一条的断言是
   `tests/test_regressions.py::TestBetaNormalisation::test_all_beta_profiles_partition_the_neighbourhood_beta`：
-  用 `bd20_random` fixture（已提交的交叉验证输入 `bd20__tree.tre` + `bd20__random__mat.csv`，20 枝端 / 30 样区，queen 网格邻接）分别以 `slice_pieces(tree, n=30, criterion="time")` 和 `criterion="pd"` 切片，覆盖全部二十四个 切片判据 × 分量 × 方法 × 是否范围加权 组合——含范围加权那一支，实测最差行和偏差 6.7e-16——用
+  用 `bd20_random` fixture（已提交的交叉验证输入 `bd20__tree.tre` + `bd20__random__mat.csv`，20 枝端 / 30 样区，queen 网格邻接）分别以 `slice_pieces(tree, n=30, criterion="time")` 和 `criterion="pd"` 切片，覆盖全部二十四个「切片判据 × 分量 × 方法 × 是否范围加权」组合——含范围加权那一支，最差行和偏差为 6.7e-16——用
   `np.allclose(row_sums, 1.0, atol=1e-8)` 以及更严的
-  `max |row_sum - 1| < 1e-12` 校验。它替换了此前一个在 `atol=0.05` 下通过的 6 样区 / 5 切片 fixture。
-  另有两条配套断言让这一说法保持诚实：
+  `max |row_sum - 1| < 1e-12` 校验。配套断言：
   `test_profile_and_total_share_the_same_quantities` 以 1e-12 钉住 `total` 仍等于 `pb()`
   （被归一化的是剖面，报告的指数未被重新缩放），
   `test_r_compatible_profile_keeps_the_unnormalised_curve` 则钉住
@@ -337,11 +336,11 @@ bc_tot = Σ_(C(m,2) pairs) (b + c)_pair      grows ~ quadratically in m
 **因此：切勿比较在不同规模邻域上算出的 multisite 值**（k-NN 邻接中 `k` 不同，或焦点格邻居数不同的网格）。请把它们读作*按配对求和的 γ 分解*，而不是与规模无关的 β。
 
 * `multisite_domain="mixed"`（默认；`"reference"` 是其可接受的同义词，见
-  `indices.MULTISITE_DOMAIN_ALIASES`）复现参考实现的算术。它保持为默认值，是因为在版本发布中途改换它会悄悄重新定义一个已发表的指标。
+  `indices.MULTISITE_DOMAIN_ALIASES`）复现参考实现的算术。它保持为默认值，是因为在版本发布中途改换它会悄悄重新定义一个已文档化的指标。
   请注意该警示的适用范围：它针对的是**指数**（`PB`），而不是所有下游数字。`pb_per_slice()` 把每行除以本行之和，所以对 `sorensen` 与 `turnover` 而言，multisite 剖面——以及 `cpb_rate()` 由此拟合出的 `CpB`——在两个域下*完全相同*，只有 `PB` 会变。`nestedness` 是速率会随求和域改变的唯一分量，因为它的两项分母不同。
 * `multisite_domain="paired"` 把共有项也放进与 `b + c` 和 `min(b, c)` 相同的按配对求和域，从而消除漂移：上表每档 *m* 的值都回到 0.5000，并与同一邻域的 `approach="pairwise"` 聚合一致，同时 `m = 2` 不受影响（两个域在该点重合）。这是对 treesliceR 的**有意偏离**：使用 `"paired"` 之后，multisite 输出不再与 R 结果互相可比。
 
-请注意，跟随参考算术并不等于满足某个已发表的定义。treesliceR 背后的方法学论文（Araujo et al. 2025, *Ecography*, e07364, doi:10.1111/ecog.07364，即本包所引用的条目）是本项目所载的唯一同类引用条目，但参考包自带的 vignette 仍写作 "Araujo et al. (in review)"，也没有给出 multisite 公式，因此我们无法对照某个发表过的方程去核验“`a` 按样区、`b+c` 按配对”。上述内部不一致已如实如此陈述，并在该核对完成之前保持为可选项。若确需已发表的多站点（multiple-site）指数（Baselga 2010 / Carrasco et al. 2013 一族），请用 `approach="pairwise"` 并显式聚合。
+跟随参考算术并不等于满足某个已发表的定义。treesliceR 的方法学论文（Araujo et al. 2025, *Ecography*, e07364, doi:10.1111/ecog.07364）是本包引用的方法来源，但参考包自带的 vignette 没有给出 multisite 公式，因此“`a` 按样区、`b+c` 按配对”的约定尚未对照某个发表过的方程核验。上述内部不一致已明确记录，替代方案保持为可选项。若确需已发表的多站点（multiple-site）指数（Baselga 2010 / Carrasco et al. 2013 一族），请用 `approach="pairwise"` 并显式聚合。
 
 ## 7. 累积速率（CpD、CpE、CpB）
 
@@ -585,7 +584,7 @@ complement = squeeze_int(tree, from_=7.0, to=1.0, invert=True)
   `nBranch = 2:(length(unique(nodes$YearBegin)) + 1)`），这预设了树是严格二叉且各节点深度互异。在多叉树上，这套算术连总 PD 都不守恒：对
   `(((A:2,B:2):1,C:3,D:3,E:3):1,(F:4,G:4):0);`（T = 4，总 PD = 23），R 的断点只累积到 13 的 PD，而该树有 23。PhyloSlicer
   统计每个深度区间内*真正活跃*的分支数，因此其 `"pd"` 窗口按构造累积到全树 PD。这是一处修正而非移植，而且**未经交叉验证**——`validation/reference/`
-  中的每个参考文件都以 `criterion = "my"` 生成（见 `validation/NOTES.md`）。
+  中的每个参考文件都以 `criterion = "my"` 生成（见 `validation/NOTES_CN.md`）。
 * `squeeze_root`/`squeeze_tips`/`squeeze_int`/`phylo_pieces` 会拒绝
   `{"my", "million years", "pd", "time"}`（大小写不敏感）之外的 `criterion`，`phylo_pieces`/`prune_tips`
   会拒绝 `{1, 2}` 之外的 `method`，而不是像 R 那样静默“不切”或返回 `NULL`。
@@ -621,19 +620,20 @@ complement = squeeze_int(tree, from_=7.0, to=1.0, invert=True)
 
 ## 15. 数值验证
 
-比对集是 `{PD, PE, CpD, CpE}`，外加参考实现在给定输入上能够返回的 β 多样性族，全程把 treesliceR 1.1.0 严格当作黑箱运行（R 脚本在 `validation/r/`，比对在 `validation/compare.py`，来源登记在 `validation/reference/manifest.txt`，容差依据与缺口清单在 `validation/NOTES.md`）。在这个集合内，目前真正与 R 完成交叉验证的只有 `CpD` 与 `CpE` 两类文件：
+比对集是 `{PD, PE, CpD, CpE}` 加上参考实现在给定输入上能够返回的 β 多样性族。全程把 treesliceR 1.1.0 严格当作黑箱（R 驱动在 `validation/r/`，比对在 `validation/compare.py`，来源清单在 `validation/reference/manifest.txt`，容差依据与覆盖说明见 `validation/NOTES_CN.md`）。
 
-* CpD 与 CpE 速率：跨全部群落组合的最大相对误差 ≈ 2 × 10⁻⁶（容差 10⁻⁴；残余差距是优化器容差）；同一文件里的 PD 与 PE *总量* 相符到 ≈ 4 × 10⁻¹³。这是本项目目前仅有的两项真正外部比对。
-* 逐切片 PD 与 PE 剖面（`*__rPD.csv` / `*__rPE.csv`）：在 18000 次比较中相符到 ≈ 3.4 × 10⁻¹¹，而且这是真正的 Python 对 R 的比较。它们曾经是例外：归档副本以 slice-by-site、30 个切片列的布局存储，而这种布局是已提交的驱动（50 切片、site-by-slice）不可能产出的，于是清单把它们声明为 `status = unverified`，`validation/compare.py` 跳过它们而不是静默转置。在 R 4.5.3（aarch64-apple-darwin20.0.0）配合 ape 5.8-1 与 treesliceR 1.1.0 的环境下运行 `validation/r/generate_reference.R` 了结了这件事——其余每个参考文件都逐字节一致，而该次运行写出的剖面现已登记。被替换的旧副本不随仓库分发，证据就是上面这次重跑本身。
+* **CpD 与 CpE 速率**：跨全部群落组合的最大相对误差 ≈ 2 × 10⁻⁶（容差 10⁻⁴，受优化器容差限制）；同一文件里的 PD 与 PE *总量* 相符到 ≈ 4 × 10⁻¹³。
+* **逐切片 PD 与 PE 剖面**：在 18,000 次比较中相符到 ≈ 3.4 × 10⁻¹¹（容差 10⁻⁸）。
+* **β 指标族**：14 个「分量 × 方法」家族中有 11 个登记了参考数据。24 条逐切片累积 β 剖面行相符到 1.1 × 10⁻⁹；1,258 个非缺失的整树 `PB`/`PB_RW` 值（名义 1,260 格，等价报告中由 `n_finite` 列区分）相符到 7.2 × 10⁻¹³；540 个通过校验的速率拟合在优化器容差下相符到 2.9 × 10⁻⁶。
 
-本比对**不**覆盖以下内容（全部细节见 `validation/NOTES.md`；不要把上面四个数字读作广义的等价证明）：
+本比对**不**覆盖以下内容：
 
-* **3 个 β 指标族**（`CpB` Sorensen/pairwise，以及 `r_phylo(index = "PB")` 的 Sorensen- 与 turnover-pairwise）——treesliceR 1.1.0 在这些输入上对它们给不出可比结果，因此没有参考值可评分。其余 11 个 β 指标族**已**比对：24 条逐切片累积 β 剖面行到 1.1e-9，1258 个非缺失整树 `PB`/`PB_RW` 总量（名义 1260 格，报告中由 `n_finite` 列区分）到 7.2e-13，540 个通过校验的速率拟合在优化器容差下到 2.9e-6。
-* **周转与嵌套的 β *速率***——已比对，并且相对误差最大达 196%：本包把剖面重新归一化为和 1，而参考实现拟合的是 `cumsum(profile) / PB_whole_tree`。这样的每一行都按两条曲线同时评分，而按参考约定重新拟合即可复现 R，所以这一差距是被钉住的归一化选择（见 validation/NOTES.md），不是算术；同一文件里的整树 `PB` 仍相符到 7.2e-13。
-* **等 `"PD"` 切片**——每个场景都以 `criterion = "my"` 运行。`"PD"` 判据有意偏离 R（§13.1），且从未被比对过。
-* **枝端修剪路径**——生成器保证每个物种至少出现一次，因此 `align_tree_matrix` 从不剪枝，该分支未被测试覆盖。
-* **退化群落组合的 NA 模式**——`compare.py` 现在逐元素比较 NA *模式*而不再只统计非有限值的个数，但参考生成器让每个物种至少出现一次，两侧都没有 NA 行，因此在归档集合内这项检查无事可查。此前“NA 模式在每个退化群落组合上都一致”的说法缺乏支撑，应视为已移除。
-* 参考树只是随包生成器产出的那几棵（20/100 枝端的出生-死亡树与溯祖树、单位树龄、`n_slices = 50`、30 个样区）；这里没有任何东西能验证形状或深度不同的树。
+* **3 个 β 指标族**（`CpB` Sørensen/pairwise，以及 `r_phylo(index = "PB")` 的 Sørensen- 与 turnover-pairwise）：treesliceR 1.1.0 在这些输入上给不出可比结果，因此没有参考值可评分。
+* **周转与嵌套的 β *速率***：已比对，相对误差最大达 196%——本包把剖面重新归一化为和 1，而参考实现拟合的是 `cumsum(profile) / PB_whole_tree`。每一行都按两条曲线同时评分；按参考约定重新拟合即可复现 R，因此这一差距是被钉住的归一化选择，而不是算术差异（整树 `PB` 仍相符到 7.2 × 10⁻¹³）。
+* **等 `"PD"` 切片**：每个场景都以 `criterion = "my"` 运行；`"PD"` 判据有意偏离 R（§13.1），尚未比对。
+* **枝端修剪路径**：生成器保证每个物种至少出现一次，因此 `align_tree_matrix` 从不剪枝，该分支未被该比对覆盖。
+* **退化群落组合的 NA 模式**：`compare.py` 逐元素比较 NA *模式*，但参考场景中没有空群落组合，因此归档集合未覆盖这项检查。
+* 参考树只是随包生成器产出的 20/100 枝端出生-死亡树与溯祖树（单位树龄、`n_slices = 50`、30 个样区）；其他形状或深度的树不在覆盖范围内。
 
 测试套件另外还钉住：切片的解析解、指数的暴力法交叉核对、逐切片划分不变量、兼容层的返回顺序，以及 I/O 往返。它的大小有意不在这里给出：只要有人给仓库新增一条测试，手册里的数字就过期了。请改以源码树本身为准——
 
@@ -742,7 +742,7 @@ ps.io.presence_matrix / .align_tree_matrix / .as_matrix
 > 'treesliceR': a package for slicing phylogenies and inferring phylogenetic patterns
 > over evolutionary time. *Ecography* 2025, e07364. https://doi.org/10.1111/ecog.07364
 >
-> **关于年份。** 该文于 2024 年 10 月 28 日网络首发，作为文章 e07364 归入 *Ecography* 2025 卷；此处按卷号年份引用。已于 2026 年 9 月 26 日依据 doi:10.1111/ecog.07364 的 Crossref 记录核对（journal-article，Wiley，volume 2025，article-number e07364，issued 2024-10-28，print 2025-01）；该记录按顺序列出的五位作者，与生成验证参考所用的 treesliceR 1.1.0 构建的 DESCRIPTION 中的五位一致。该包自带的 vignette 仍保留旧的 "in review" 占位写法，期刊记录已取代它。若你的引用规范以网络首发日期计年，请改引 2024——DOI 不变。
+> **关于年份。** 该文于 2024 年 10 月 28 日网络首发，并作为文章 e07364 归入 *Ecography* 2025 卷；此处按卷号年份引用。若你的引用规范以网络首发日期计年，请改引 2024——DOI 不变。
 
 ## 许可证
 

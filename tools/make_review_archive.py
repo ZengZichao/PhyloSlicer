@@ -326,7 +326,7 @@ STATIC_RULES: tuple[Rule, ...] = (
         "zenodo_version_doi",
         "Zenodo version DOI of the release under review, which resolves to the "
         "named authors and their affiliation on the record page",
-        "10.5281/zenodo.23058460",
+        "10.5281/zenodo.23451546",
         "10.5281/zenodo.WITHHELD_FOR_PEER_REVIEW",
     ),
     #: CM-20: the replacement must not look like an issued identifier.  An earlier
@@ -425,7 +425,7 @@ SCAN_ONLY_LITERALS: tuple[tuple[str, str, str, bool], ...] = (
     ("surname_1", "first author surname", "Ze" + "ng", False),
     ("surname_2", "co-author surname", "Wa" + "ng", False),
     ("zenodo_record", "the Zenodo record id", "2305" + "7620", False),
-    ("zenodo_version_record", "the Zenodo version-record id", "2305" + "8460", False),
+    ("zenodo_version_record", "the Zenodo version-record id", "2345" + "1546", False),
 )
 
 

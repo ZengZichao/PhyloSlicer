@@ -33,7 +33,7 @@ IDENTITY_PATTERNS = {
     "author_orcid": _frag("0000-0001-655", "3-", "970X"),
     "coauthor_orcid": _frag("0000-0001-871", "5-", "1386"),
     "zenodo_record": _frag("2305", "7620"),
-    "zenodo_version_record": _frag("2305", "8460"),
+    "zenodo_version_record": _frag("2345", "1546"),
     "grant_1": _frag("4242", "2209"),
     "grant_2": _frag("4227", "2354"),
     "grant_3": _frag("2023YFC", "3108600"),
