@@ -34,7 +34,7 @@ python benchmarks/recompute_ratios.py
 ```
 
 `.pre-commit-config.yaml` 在提交时执行两条 ruff 门禁；CI 在 Ubuntu 与 macOS 上、
-Python 3.10-3.13 全部版本上执行上述七项。
+Python 3.10-3.14 全部版本上执行上述七项。
 
 ## 约定
 

@@ -2,22 +2,11 @@
 
 **Temporal slicing of phylogenies and cumulative-diversity rate analysis for macroecology in Python.**
 
-Speed here is a structural consequence, not a marketing word: slicing is a single
-`E x k` interval-intersection contribution matrix instead of the `k` complete tree
-copies the reference design materialises, so neither runtime nor memory is multiplied
-by the number of slices. That is the claim this sentence supports; the measured
-evidence lives in `benchmarks/`, where the cross-language speed-ups are read off
-the fixed-k scaling tables (`results_scaling_py.csv` vs `results_scaling_r.csv`,
-slicing kernel only, byte-identical input trees, median of 15 timed repetitions
-per point) while `results.csv` compares this package against *its own* naive
-implementation and is therefore *not* a cross-language benchmark. No timing figure
-is quoted here: the R columns are the archived benchmark outputs, and R timings
-on a laptop vary between sessions - the reference-package notes warn about a
-factor of two. The three R scripts were re-run here under R 4.5.3 (aarch64-apple-darwin20.0.0) with ape 5.8-1 and treesliceR 1.1.0 into
-scratch files and reproduced the archived medians to within 6 % (median ratio
-1.06 on the validation scenarios, 1.02-1.08 on the 1000/2000-tip ones), but the
-committed CSVs were left in place so that the numbers the documentation quotes
-are the ones they were measured against.
+Slicing is represented as a single `E × k` interval-intersection contribution
+matrix rather than `k` complete tree copies. Benchmark protocols, measurement
+conditions and the exact tables behind quoted speed-ups are documented in
+`benchmarks/README.md`; `benchmarks/recompute_ratios.py` verifies the quoted
+ranges against the archived CSV tables.
 
 Version 0.1.1  ·  BSD-3-Clause  ·  Python ≥ 3.10
 
@@ -388,22 +377,20 @@ Implementation notes:
   index (sorensen, whose `b + c` numerator is additive over slices, and any
   neighbourhood where the two denominators happen to coincide), `"profile"` when
   the denominator had to be rebuilt from `sum_j series_j`.
-  The property is *newly* true for turnover and nestedness: `min(b, c)` is not
-  additive across slices (`sum_j min(b_j, c_j) <= min(sum_j b_j, sum_j c_j)`), so
-  dividing by a whole-tree denominator - what the code did before the A2 fix, and
-  what treesliceR still does - leaves turnover rows summing to 0.96-0.98 and
-  nestedness rows to 1.05-1.40 on the workload below.
+  For turnover and nestedness, `min(b, c)` is not additive across slices
+  (`sum_j min(b_j, c_j) <= min(sum_j b_j, sum_j c_j)`), so dividing by a
+  whole-tree denominator — the convention treesliceR uses — leaves turnover row
+  sums at 0.96-0.98 and nestedness row sums at 1.05-1.40 on the workload below.
   The assertion behind this bullet is
   `tests/test_regressions.py::TestBetaNormalisation::test_all_beta_profiles_partition_the_neighbourhood_beta`:
   the `bd20_random` fixture (the committed cross-validation inputs
   `bd20__tree.tre` + `bd20__random__mat.csv`, 20 tips / 30 sites, queen-grid
-  adjacency) sliced both ways, `slice_pieces(tree, n=30, criterion="time")` and
-  `criterion="pd"`, over all twenty-four slice-criterion x component x approach x
-  weighting combinations - the range-weighted branch included, worst row-sum
-  deviation measured at 6.7e-16 - checked with
-  `np.allclose(row_sums, 1.0, atol=1e-8)` and a stricter
-  `max |row_sum - 1| < 1e-12`. It replaced a 6-site / 5-slice fixture that passed
-  at `atol=0.05`. Two companions keep the claim honest:
+  adjacency) is sliced both ways, `slice_pieces(tree, n=30, criterion="time")`
+  and `criterion="pd"`, over all twenty-four slice-criterion × component ×
+  approach × weighting combinations — the range-weighted branch included — with
+  a worst row-sum deviation of 6.7e-16, checked with
+  `np.allclose(row_sums, 1.0, atol=1e-8)` and the stricter
+  `max |row_sum - 1| < 1e-12`. Companion tests:
   `test_profile_and_total_share_the_same_quantities` pins `total` against `pb()`
   to 1e-12 (the profile is normalised, the reported index is not rescaled), and
   `test_r_compatible_profile_keeps_the_unnormalised_curve` pins
@@ -445,8 +432,8 @@ decomposition*, not as a size-independent β.
 
 * `multisite_domain="mixed"` (default; `"reference"` is an accepted synonym,
   see `indices.MULTISITE_DOMAIN_ALIASES`) reproduces the reference arithmetic.
-  It stays the default because switching it would silently redefine a published
-  metric mid-release.
+  It stays the default because switching it would silently redefine a documented
+  metric within a release.
   Note the scope of that caveat: it is about the **index** (`PB`), not about
   every downstream number. `pb_per_slice()` divides each row by its own sum, so
   for `sorensen` and `turnover` the multisite profile — and therefore the
@@ -461,16 +448,15 @@ decomposition*, not as a size-independent β.
   treesliceR**: with `"paired"` the multisite output is no longer
   cross-comparable with R.
 
-Note that following the reference arithmetic is not the same as satisfying a
-published definition. The method paper behind treesliceR (Araujo et al. 2025,
-*Ecography*, e07364, doi:10.1111/ecog.07364, as cited by this package) is the
-only such entry this project carries, but the reference package's own
-vignette still says "Araujo et al. (in review)" and does not print the
-multisite formulas, so we could not verify `a`-by-site / `b+c`-by-pair against
-a published equation. The internal inconsistency above is stated as such and
-left opt-in until that check is done. If a published multiple-site index
-(Baselga 2010 / Carrasco et al. 2013 family) is required, use
-`approach="pairwise"` and aggregate explicitly.
+Following the reference arithmetic is not the same as satisfying a published
+definition. The treesliceR methods paper (Araujo et al. 2025, *Ecography*,
+e07364, doi:10.1111/ecog.07364) is the cited methodological source, but the
+reference package's vignette does not print the multisite formulas, so the
+`a`-by-site / `b+c`-by-pair convention has not been checked against a published
+equation. The inconsistency above is therefore documented explicitly, and the
+alternative remains opt-in. If a published multiple-site index (Baselga 2010 /
+Carrasco et al. 2013 family) is required, use `approach="pairwise"` and aggregate
+explicitly.
 
 ## 7. Cumulative rates (CpD, CpE, CpB)
 
@@ -828,59 +814,46 @@ Skipped focal sites come back as `converged=False` rows with the status in
 
 ## 15. Numerical validation
 
-The comparison set is `{PD, PE, CpD, CpE}`, plus the beta-diversity families the
-reference can return on a given input, run against treesliceR
-1.1.0 strictly as a black box (R script in `validation/r/`, comparison in
-`validation/compare.py`, provenance in `validation/reference/manifest.txt`,
-tolerance rationale and gap list in `validation/NOTES.md`). Within that set,
-only the `CpD` and `CpE` files are genuinely validated against R today:
+The comparison set is `{PD, PE, CpD, CpE}` plus the beta-diversity families the
+reference can return on a given input. treesliceR 1.1.0 is treated as a black
+box (R driver in `validation/r/`, comparator in `validation/compare.py`,
+provenance manifest in `validation/reference/manifest.txt`, tolerance rationale
+and coverage notes in `validation/NOTES.md`).
 
-* CpD and CpE rates: maximum relative error ≈ 2 × 10⁻⁶ across all
-  assemblages (tolerance 10⁻⁴; the residual gap is optimiser tolerance); the PD
-  and PE *totals* in the same files agree to ≈ 4 × 10⁻¹³. These are the only
-  genuinely external comparisons the project can currently make.
-* per-slice PD and PE profiles (`*__rPD.csv` / `*__rPE.csv`): these match to
-  ≈ 3.4 × 10⁻¹¹ over 18000 comparisons, and they are a genuine Python-vs-R
-  comparison. They used to be the exception: the archived copies were stored
-  slice-by-site with 30 slice columns, a layout the committed driver (50 slices,
-  site-by-slice) cannot emit, so the manifest declared them `status = unverified`
-  and `validation/compare.py` skipped them rather than silently transposing them.
-  Running `validation/r/generate_reference.R` under R 4.5.3 (aarch64-apple-darwin20.0.0) with ape 5.8-1 and treesliceR 1.1.0 settled it -
-  every other reference file came out byte-identical, and the profiles written by
-  that run are registered now. The superseded copies are not shipped; the
-  re-run itself is the evidence.
+* **CpD and CpE rates**: maximum relative error ≈ 2 × 10⁻⁶ across assemblages
+  (tolerance 10⁻⁴, limited by optimiser tolerance); the PD and PE *totals* in
+  the same files agree to ≈ 4 × 10⁻¹³.
+* **Per-slice PD and PE profiles**: match to ≈ 3.4 × 10⁻¹¹ over 18,000
+  comparisons (tolerance 10⁻⁸).
+* **Beta families**: 11 of the 14 component-by-approach families have registered
+  reference data. The 24 per-slice cumulative-beta profile rows agree to
+  1.1 × 10⁻⁹; the 1,258 finite whole-tree `PB`/`PB_RW` values (of 1,260 nominal
+  cells; the `n_finite` column of the equivalence report carries the
+  distinction) agree to 7.2 × 10⁻¹³; and 540 verified rate fits agree to
+  2.9 × 10⁻⁶ at optimiser tolerance.
 
-What this comparison does **not** cover (all of it is spelled out in
-`validation/NOTES.md`; do not read the four numbers above as a general
-equivalence proof):
+The comparison does **not** cover:
 
-* **3 beta families** (`CpB` Sorensen/pairwise, and `r_phylo(index = "PB")` for
-  Sorensen- and turnover-pairwise) — treesliceR 1.1.0 returns nothing comparable for them
-  on these inputs, so there is no reference to score. The other 11 beta families
-  **are** compared: 24 per-slice cumulative-β profile rows to 1.1e-9,
-  the 1258 non-missing whole-tree `PB`/`PB_RW` totals (of 1260 nominal cells; the report's `n_finite` column carries the distinction) to 7.2e-13, and 540
-  verified rate fits to 2.9e-6 at the optimiser tolerance.
-* **the turnover and nestedness beta *rates*** — compared, and diverging by up to
-  196% in relative terms:
-  this package renormalises the profile to sum to 1, the reference fits
-  `cumsum(profile) / PB_whole_tree`. Each such row is scored on both curves, and the
-  reference-convention refit reproduces R, so the gap is the pinned normalisation choice
-  (see validation/NOTES.md), not the arithmetic; the whole-tree `PB` of the same file agrees to
-  7.2e-13.
-* **equal-`"PD"` slicing** — every scenario runs `criterion = "my"`. The `"PD"`
-  criterion deviates from R on purpose (§13.1) and has never been compared.
-* **the tip-pruning path** — the generator guarantees every species occurs at
+* **3 beta families** (`CpB` Sørensen/pairwise, and `r_phylo(index = "PB")` for
+  Sørensen- and turnover-pairwise): treesliceR 1.1.0 returns nothing comparable
+  for them on these inputs, so there is no reference to score.
+* **Turnover and nestedness beta *rates***: these are compared and differ by up
+  to 196% in relative terms because PhyloSlicer renormalises the profile to sum
+  to 1 while the reference fits `cumsum(profile) / PB_whole_tree`. Each such row
+  is scored on both curves; the reference-convention refit reproduces R, so the
+  difference is the pinned normalisation choice, not the arithmetic (whole-tree
+  `PB` agrees to 7.2 × 10⁻¹³).
+* **Equal-`"PD"` slicing**: every scenario runs `criterion = "my"`. The `"PD"`
+  criterion deliberately differs from R (§13.1) and has not been compared.
+* **The tip-pruning path**: the generator guarantees every species occurs at
   least once, so `align_tree_matrix` never prunes and that branch is not
   exercised.
-* **degenerate-assemblage NA patterns** — `compare.py` now compares the NA
-  *patterns* element-wise rather than counting non-finite values, but the
-  reference generator gives every species at least one occurrence, so there are
-  no NA rows on either side and the check has nothing to bite on within the
-  archived set. Any earlier claim that "NA patterns coincide on every
-  degenerate assemblage" is unsupported and should be read as removed.
-* The reference trees are the ones the shipped generator emits (20/100-tip
-  birth-death and coalescent trees, unit age, `n_slices = 50`, 30 sites);
-  nothing here validates a tree of a different shape or depth.
+* **Degenerate-assemblage NA patterns**: `compare.py` compares NA *patterns*
+  element-wise, but the reference scenarios contain no empty assemblages, so
+  this check is not exercised by the archived set.
+* The reference trees are the generated 20/100-tip birth-death and coalescent
+  trees (unit age, `n_slices = 50`, 30 sites); trees of other shapes or depths
+  are not covered.
 
 The test suite additionally pins analytic slice solutions, brute-force index
 cross-checks, per-slice partition invariants, compat-layer return orders, and
@@ -1008,7 +981,10 @@ methodological source:
 > 'treesliceR': a package for slicing phylogenies and inferring phylogenetic patterns
 > over evolutionary time. *Ecography* 2025, e07364. https://doi.org/10.1111/ecog.07364
 >
-> **On the year.** The article was first published online on 28 October 2024 and forms part of the 2025 volume of *Ecography* as article e07364; it is cited here by the volume year. Verified against the Crossref record for doi:10.1111/ecog.07364 on 26 September 2026 (journal-article, Wiley, volume 2025, article-number e07364, issued 2024-10-28, print 2025-01); the five authors it lists, in order, are the ones in the DESCRIPTION of the treesliceR 1.1.0 build that generated the validation references. The package's own vignette still carries an older "in review" placeholder, which the journal record supersedes. If your citation style follows the online-first date, cite 2024 instead - the DOI is unchanged.
+> **On the year.** The article was first published online on 28 October 2024
+> and assigned to the 2025 volume of *Ecography* as article e07364; it is cited
+> here by the volume year. If your citation style follows the online-first date,
+> cite 2024 instead — the DOI is unchanged.
 
 ## License
 

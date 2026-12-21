@@ -4,12 +4,22 @@ All notable changes to PhyloSlicer are documented here. The version of record
 is `phyloslicer.__version__`; the date below is the date that version was made
 public, and an entry records an earlier source-finalisation date in its own body.
 
+## Unreleased
+
+### Documentation
+
+- Reorganized the README and documentation index around installation, usage,
+  validation, benchmarking, and contribution workflows.
+- Removed internal author-only workflow notes from the public repository.
+- Clarified the CI workflow reference and updated contributor documentation to
+  the Python 3.10-3.14 CI matrix.
+
 ## 0.1.1 — 2026-10-18
 
-First release on PyPI.  The 0.1.0 lineage was hardened per the 2026-10-08 review
-report: the one real library defect was fixed, the verification suite was widened
-to pin the corrected behaviour, and the release pipeline gained PyPI publication.
-The source was finalised and made public on 2026-10-18.
+First release on PyPI. The 0.1.0 lineage was hardened after its initial release:
+the library defect in the posterior audit columns was fixed, regression coverage
+was widened, and the release pipeline gained PyPI publication. The source was
+finalised and made public on 2026-10-18.
 
 ### Added
 
@@ -20,9 +30,9 @@ The source was finalised and made public on 2026-10-18.
 - Python 3.14 in the CI matrix and the classifiers.
 - Regression coverage that pins the corrected behaviour: the posterior audit
   columns against mixed hypometric pools, the published numbers, the output
-  schema, a CI mirror, and the review archive; the β-partition invariants
+  schema, the CI mirror and the archive checks; the β-partition invariants
   cover all 24 slice-and-habitat combinations instead of 6.
-- Review-archive guards: DOI shape and AST-fragment checks, an explicit
+- Archive-packaging guards: DOI shape and AST-fragment checks, an explicit
   `--allow-no-git` / `--allow-dirty` with dirty paths recorded, and identity
   literals split out to `tools/identity_literals.py`.
 
@@ -44,9 +54,9 @@ The source was finalised and made public on 2026-10-18.
 
 ## 0.1.0 — 2026-09-30
 
-Initial implementation.  The 0.1.0 source was finalised on 2026-09-29; the public
-GitHub release and the Zenodo deposit were both made on 2026-09-30, which is the
-release date of the version and the date the Software Notes rules ask for.
+Initial implementation. The 0.1.0 source was finalised on 2026-09-29; the public
+GitHub release and the Zenodo deposit were both made on 2026-09-30, the release
+date of the version.
 
 ### Added
 
@@ -77,12 +87,9 @@ release date of the version and the date the Software Notes rules ask for.
   plus `benchmarks/benchmark_memory.py` for Python-side peak memory and
   `benchmarks/recompute_ratios.py` to recompute every quoted speed-up range from
   the archived tables.
-- Test suite (`tests/`) and end-to-end test plan/report (`testing_suite/`).
+- Test suite (`tests/`) and end-to-end test harness (`testing_suite/`).
 - `.pre-commit-config.yaml` (ruff check, ruff format) matching the `dev` extra.
-- A release-documentation set beyond the manuals: `docs/CI_WORKFLOWS*.md` (a
-  verbatim mirror of the CI workflow definitions, since `.github/` and `tools/`
-  cannot ship in a review archive), `docs/WORD_COUNT*.md` (the counting rule that
-  makes the manuscript's length statistics re-derivable) and
-  `docs/ZENODO_DEPOSIT_CHECKLIST*.md` (the field-by-field correction of the
-  deposited record). Every English document ships a Chinese counterpart, which
-  `tests/test_release_hygiene.py` enforces.
+- Bilingual documentation: every English document has a Chinese counterpart with
+  the same section structure, enforced by `tests/test_release_hygiene.py`,
+  together with the CI workflow reference and the benchmark and validation
+  guides.

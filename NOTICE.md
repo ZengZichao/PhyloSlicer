@@ -13,10 +13,7 @@ the words `LICENSE` carries:
 > BSD 3-Clause License — Copyright (c) 2026, Zichao Zeng and Yinzhao Wang
 
 This file states the holder in the same words as `LICENSE`; neither document splits
-the work up or assigns it to an institution. In the review archive both names are
-replaced by neutral tokens, so the archived
-`LICENSE` reads `Copyright (c) 2026, Author One Withheld and Author Two Withheld`
-while the public and deposited copies carry the names verbatim.
+the work up or assigns it to an institution.
 
 ## treesliceR
 
@@ -53,6 +50,5 @@ copies them, and remains fully usable when the optional ones are absent.
 
 ## Documentation licence
 
-The prose in `README*.md`, `docs/USER_GUIDE*.md`, `benchmarks/README*.md`,
-`validation/NOTES*.md` and `testing_suite/*.md` is released under CC-BY 4.0; the
-code in this repository is BSD-3-Clause (see [`LICENSE`](LICENSE)).
+The documentation in this repository is released under CC-BY 4.0; the code is
+BSD-3-Clause (see [`LICENSE`](LICENSE)).

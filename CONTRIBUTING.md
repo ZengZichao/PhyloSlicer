@@ -34,7 +34,7 @@ python benchmarks/recompute_ratios.py
 ```
 
 `.pre-commit-config.yaml` runs the two ruff gates on commit; CI runs all seven on
-Python 3.10-3.13 on Ubuntu and macOS.
+Python 3.10-3.14 on Ubuntu and macOS.
 
 ## Conventions
 

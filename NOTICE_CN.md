@@ -12,10 +12,7 @@ PhyloSlicer 代码的版权由本包两位作者共同持有，措辞与 `LICENS
 
 > BSD 3-Clause License — Copyright (c) 2026, Zichao Zeng and Yinzhao Wang
 
-本文件以与 `LICENSE` 相同的措辞写明持有人：两份文件都不拆分作品，也不把版权划给某
-个机构。审稿包中这两个姓名会被中性占位符替换，因此归档
-的 `LICENSE` 读作 `Copyright (c) 2026, Author One Withheld and Author Two Withheld`，
-而公开与存档副本仍逐字保留姓名。
+本文件以与 `LICENSE` 相同的措辞写明持有人：两份文件都不拆分作品，也不把版权划给某个机构。
 
 ## treesliceR
 
@@ -49,6 +46,4 @@ numba 为可选扩展。PhyloSlicer 在调用时才导入它们，不做任何�
 
 ## 文档许可证
 
-`README*.md`、`docs/USER_GUIDE*.md`、`benchmarks/README*.md`、
-`validation/NOTES*.md`、`testing_suite/*.md` 的文字部分以 CC-BY 4.0 发布；本仓库
-的代码以 BSD-3-Clause 发布（见 [`LICENSE`](LICENSE)）。
+本仓库的文档以 CC-BY 4.0 发布；代码以 BSD-3-Clause 发布（见 [`LICENSE`](LICENSE)）。
